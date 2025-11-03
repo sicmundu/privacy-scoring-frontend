@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Privacy Scoring Frontend (Arcium MXE/MPC Demo)
 
-## Getting Started
+This is a public showcase of a Next.js frontend that performs a private eligibility check using Arcium MXE/MPC. All user inputs are encrypted locally and evaluated off-chain by Arcium; the final decision is written on-chain and retrieved by the UI. No mock data is used.
 
-First, run the development server:
+## Key points
+- Real on-chain flow on Solana Devnet (no mocks).
+- Local encryption and Arcium MXE private computation.
+- Result (permit) is read from a PDA after computation finalization.
+- The IDL for the on-chain program is included and must be kept in sync.
 
+## Repository contents
+- `src/app/` — Next.js App Router pages and UI.
+- `src/hooks/usePrivacyScoring.ts` — main hook orchestrating request, MXE finalization and permit fetch.
+- `src/lib/program.ts` — program configuration, PDAs, constants, IDs.
+- `src/idl/privacy_scoring.json` — Anchor IDL of the on-chain program (required in repo).
+
+## Requirements
+- Node.js 18+
+- A Solana wallet supported by `@solana/wallet-adapter` (e.g. Phantom)
+- Network access to Solana Devnet
+
+## Setup
 ```bash
+cd app-real
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
+Open `http://localhost:3000` and connect your wallet.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Configuration
+- Program IDs, Arcium addresses and PDAs are defined in `src/lib/program.ts`.
+- Devnet cluster is used by default (see `AppWalletProvider` within components).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it works (high-level)
+1. User enters inputs and submits the form.
+2. The hook encrypts inputs locally (x25519 + RescueCipher) and sends a transaction calling `requestPermit`.
+3. The app waits for Arcium MXE computation finalization.
+4. Once finalized, the app fetches the resulting `permit` from its PDA and renders the outcome.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## IDL policy (IMPORTANT)
+- The repository includes the Anchor IDL at `src/idl/privacy_scoring.json`.
+- Keep this file in the repository, and keep it up to date with the deployed program on Devnet.
+- If the on-chain program is upgraded or re-deployed, regenerate or update the IDL accordingly so the UI remains compatible.
 
-## Learn More
+## Security and privacy
+- Inputs are encrypted locally before leaving the browser.
+- The UI does not store results in `localStorage` or use mock/demo data.
 
-To learn more about Next.js, take a look at the following resources:
+## Notes
+- This repository is for demonstration purposes of the frontend + Arcium MXE flow.
+- For production, review error handling, telemetry, and UX around long-running computations.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
